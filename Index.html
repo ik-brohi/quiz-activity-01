@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INV 200 — AI Topics Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f4ef;
+    --surface: #ffffff;
+    --card: #ffffff;
+    --border: #e2ddd6;
+    --accent: #d4501a;
+    --accent2: #1a6dd4;
+    --correct: #1a9e6b;
+    --wrong: #d4501a;
+    --text: #1a1814;
+    --muted: #8a8278;
+    --radius: 16px;
+  }
+ 
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 16px 60px;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(212,80,26,0.06) 0%, transparent 50%),
+      radial-gradient(circle at 85% 80%, rgba(26,109,212,0.06) 0%, transparent 50%);
+  }
+ 
+  .container {
+    width: 100%;
+    max-width: 680px;
+  }
+ 
+  /* Header */
+  header {
+    padding: 48px 0 32px;
+    text-align: center;
+  }
+ 
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(212,80,26,0.08);
+    border: 1.5px solid rgba(212,80,26,0.2);
+    border-radius: 100px;
+    padding: 5px 14px;
+    margin-bottom: 20px;
+  }
+ 
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    margin-bottom: 10px;
+  }
+ 
+  h1 em {
+    font-style: normal;
+    color: var(--accent2);
+  }
+ 
+  .subtitle {
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 400;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+ 
+  /* Progress */
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 28px 0 20px;
+  }
+  .progress-wrap {
+    flex: 1;
+    background: var(--border);
+    border-radius: 100px;
+    height: 5px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 100px;
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    width: 0%;
+  }
+  .progress-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+    letter-spacing: 0.04em;
+  }
+ 
+  /* Dot tracker */
+  .dot-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.3s, transform 0.2s;
+  }
+  .dot.active { background: var(--accent2); transform: scale(1.2); }
+  .dot.done-correct { background: var(--correct); }
+  .dot.done-wrong { background: var(--wrong); }
+ 
+  /* Card */
+  .question-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 36px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06), 0 1px 4px rgba(0,0,0,0.04);
+    animation: popIn 0.3s cubic-bezier(.4,0,.2,1);
+  }
+ 
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.97) translateY(10px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+ 
+  .q-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .q-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .q-topic-pill {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent2);
+    background: rgba(26,109,212,0.09);
+    padding: 3px 11px;
+    border-radius: 100px;
+  }
+ 
+  .q-text {
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.5;
+    margin-bottom: 26px;
+    color: var(--text);
+  }
+ 
+  /* Options */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+ 
+  .opt {
+    background: #faf9f7;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    position: relative;
+  }
+  .opt:hover:not(:disabled) {
+    border-color: var(--accent2);
+    background: rgba(26,109,212,0.04);
+    transform: translateX(3px);
+  }
+  .opt-key {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    min-width: 18px;
+    padding-top: 2px;
+    letter-spacing: 0.05em;
+  }
+  .opt.correct-pick {
+    border-color: var(--correct);
+    background: rgba(26,158,107,0.07);
+  }
+  .opt.correct-pick .opt-key { color: var(--correct); }
+  .opt.wrong-pick {
+    border-color: var(--wrong);
+    background: rgba(212,80,26,0.07);
+  }
+  .opt.wrong-pick .opt-key { color: var(--wrong); }
+  .opt.reveal-correct {
+    border-color: var(--correct);
+    background: rgba(26,158,107,0.05);
+  }
+  .opt.reveal-correct .opt-key { color: var(--correct); }
+  .opt:disabled { cursor: default; transform: none; }
+ 
+  /* Result feedback */
+  .feedback {
+    margin-top: 20px;
+    border-top: 1.5px solid var(--border);
+    padding-top: 18px;
+    display: none;
+    animation: fadeIn 0.25s ease;
+  }
+  .feedback.show { display: block; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+ 
+  .fb-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .fb-icon {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .fb-icon.c { background: var(--correct); color: #fff; }
+  .fb-icon.w { background: var(--wrong); color: #fff; }
+  .fb-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .fb-title.c { color: var(--correct); }
+  .fb-title.w { color: var(--wrong); }
+  .fb-text {
+    font-size: 14px;
+    color: #5a564f;
+    line-height: 1.65;
+    font-weight: 300;
+  }
+ 
+  .next-btn {
+    margin-top: 20px;
+    background: var(--text);
+    color: #f7f4ef;
+    border: none;
+    border-radius: 10px;
+    padding: 13px 26px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    display: none;
+  }
+  .next-btn:hover { opacity: 0.8; transform: translateY(-1px); }
+  .next-btn.show { display: inline-block; }
+ 
+  /* Start screen */
+  .start-screen {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 40px 36px;
+    text-align: center;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    animation: popIn 0.3s cubic-bezier(.4,0,.2,1);
+  }
+  .topics-list {
+    text-align: left;
+    margin: 24px 0 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .topic-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #faf9f7;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .topic-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    background: rgba(212,80,26,0.1);
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .start-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 15px 44px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.12s;
+    box-shadow: 0 4px 16px rgba(212,80,26,0.25);
+  }
+  .start-btn:hover { opacity: 0.88; transform: translateY(-2px); }
+ 
+  /* Results */
+  .results {
+    display: none;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 48px 36px;
+    text-align: center;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    animation: popIn 0.4s cubic-bezier(.4,0,.2,1);
+  }
+  .results.show { display: block; }
+ 
+  .score-display {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(4rem, 12vw, 6rem);
+    font-weight: 800;
+    line-height: 1;
+    margin: 16px 0 6px;
+    letter-spacing: -0.03em;
+  }
+  .score-sub {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+  .result-msg {
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.55;
+    color: #3a3730;
+    max-width: 420px;
+    margin: 0 auto 32px;
+  }
+  .result-dots {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 32px;
+  }
+  .result-dot {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .result-dot.c { background: var(--correct); }
+  .result-dot.w { background: var(--wrong); }
+ 
+  .retry-btn {
+    background: transparent;
+    color: var(--accent);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 13px 32px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .retry-btn:hover { background: var(--accent); color: #fff; }
+ 
+  @media (max-width: 520px) {
+    .question-card, .start-screen, .results { padding: 24px 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+ 
+  <header>
+    <div class="badge">INV 200 · Activity 2 & 3 Focus</div>
+    <h1>AI Tools &<br><em>Frameworks Quiz</em></h1>
+    <p class="subtitle">5 questions on the core AI concepts from your Innovation & Entrepreneurship course.</p>
+  </header>
+ 
+  <!-- START -->
+  <div class="start-screen" id="startScreen">
+    <h2 style="font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;margin-bottom:6px;">Topics covered</h2>
+    <p style="color:var(--muted);font-size:13.5px;">One question per topic — select the best answer.</p>
+    <div class="topics-list">
+      <div class="topic-row"><span class="topic-num">Q1</span>The R.T.C.F. Prompting Framework</div>
+      <div class="topic-row"><span class="topic-num">Q2</span>Definition & Purpose of an AI Agent</div>
+      <div class="topic-row"><span class="topic-num">Q3</span>Purpose of an Agentic Workflow</div>
+      <div class="topic-row"><span class="topic-num">Q4</span>Platform used for AI Agents (Activity 2)</div>
+      <div class="topic-row"><span class="topic-num">Q5</span>Platform used for Agentic Workflows (Activity 3)</div>
+    </div>
+    <button class="start-btn" onclick="startQuiz()">Start Quiz →</button>
+  </div>
+ 
+  <!-- QUIZ -->
+  <div id="quizArea" style="display:none;">
+    <div class="progress-row">
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="progress-label" id="progressLabel">1 / 5</div>
+    </div>
+    <div class="dot-row" id="dotRow"></div>
+ 
+    <div class="question-card" id="qCard">
+      <div class="q-header">
+        <span class="q-label" id="qNum">Question 1</span>
+        <span class="q-topic-pill" id="qTopic"></span>
+      </div>
+      <p class="q-text" id="qText"></p>
+      <div class="options" id="optionsWrap"></div>
+      <div class="feedback" id="feedback">
+        <div class="fb-row">
+          <div class="fb-icon" id="fbIcon"></div>
+          <span class="fb-title" id="fbTitle"></span>
+        </div>
+        <p class="fb-text" id="fbText"></p>
+      </div>
+      <button class="next-btn" id="nextBtn" onclick="advance()">Next Question →</button>
+    </div>
+  </div>
+ 
+  <!-- RESULTS -->
+  <div class="results" id="resultsScreen">
+    <div class="badge">Quiz Complete</div>
+    <div class="score-display" id="scoreDisplay"></div>
+    <p class="score-sub">out of 5 correct</p>
+    <div class="result-dots" id="resultDots"></div>
+    <p class="result-msg" id="resultMsg"></p>
+    <button class="retry-btn" onclick="restart()">Try Again ↺</button>
+  </div>
+ 
+</div>
+<script>
+const QS = [
+  {
+    topic: "R.T.C.F. Framework",
+    text: "What does the acronym R.T.C.F. stand for in the context of prompting AI?",
+    opts: [
+      "Retrieve, Test, Confirm, Finalize",
+      "Role, Task, Context, Format",
+      "Research, Think, Create, Feedback",
+      "Respond, Transfer, Check, Format"
+    ],
+    correct: 1,
+    exp: "R.T.C.F. stands for Role, Task, Context, and Format. It's a structured prompting framework that helps you communicate clearly with AI by specifying who the AI should act as (Role), what you need done (Task), the background information (Context), and how you want the output delivered (Format)."
+  },
+  {
+    topic: "AI Agent",
+    text: "Which of the following best describes the purpose of an AI Agent?",
+    opts: [
+      "A general chatbot that can answer any question without a defined purpose",
+      "A human employee who uses AI tools to complete their work",
+      "A specialized AI given a defined role and goal, able to act as a domain-specific assistant",
+      "A search engine that retrieves information from the internet"
+    ],
+    correct: 2,
+    exp: "An AI Agent is a purpose-built AI given a specific role, knowledge scope, and behavioral mandate. Unlike a generic chatbot, an agent is designed to act reliably within a defined domain — making it far more useful for targeted tasks. In INV 200, you build agents to function as specialized assistants."
+  },
+  {
+    topic: "Agentic Workflows",
+    text: "What is the primary purpose of an Agentic Workflow?",
+    opts: [
+      "To allow a single AI to generate longer and more detailed responses",
+      "To automate complex tasks by coordinating multiple specialized AI agents working in sequence",
+      "To replace human decision-making entirely in a business process",
+      "To store and retrieve data from cloud-based databases automatically"
+    ],
+    correct: 1,
+    exp: "An Agentic Workflow chains multiple specialized AI agents together so that each handles a distinct step in a complex process. One agent might research, another analyze, and another format the output. This division of labor mirrors how human teams work and produces higher-quality results than any single AI working alone."
+  },
+  {
+    topic: "Activity 2 Platform",
+    text: "Which platform was used in Activity 2 of INV 200 to create AI Agents?",
+    opts: [
+      "Google Opal",
+      "ChatGPT",
+      "Mistral",
+      "Microsoft Copilot"
+    ],
+    correct: 2,
+    exp: "Activity 2 used Mistral to build AI Agents. Mistral is a platform that allows you to define an agent's role, give it a system prompt, and deploy it as a domain-specific assistant — moving you from passive AI user to active AI creator."
+  },
+  {
+    topic: "Activity 3 Platform",
+    text: "Which platform was used in Activity 3 of INV 200 to design Agentic Workflows?",
+    opts: [
+      "Mistral",
+      "Zapier",
+      "Google Opal",
+      "Notion AI"
+    ],
+    correct: 2,
+    exp: "Activity 3 used Google Opal to create Agentic Workflows. Google Opal enables multi-agent systems where multiple AIs are connected in a sequence, each performing a specialized step. This is where the course moves from building individual agents to designing collaborative AI pipelines."
+  }
+];
+ 
+let current = 0, score = 0;
+const results = [];
+const LETTERS = ['A','B','C','D'];
+ 
+function buildDots() {
+  const row = document.getElementById('dotRow');
+  row.innerHTML = '';
+  QS.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.id = 'dot' + i;
+    row.appendChild(d);
+  });
+}
+ 
+function startQuiz() {
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('quizArea').style.display = 'block';
+  buildDots();
+  render();
+}
+ 
+function render() {
+  const q = QS[current];
+  const pct = (current / QS.length) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${current + 1} / ${QS.length}`;
+  document.getElementById('qNum').textContent = `Question ${current + 1}`;
+  document.getElementById('qTopic').textContent = q.topic;
+  document.getElementById('qText').textContent = q.text;
+ 
+  const wrap = document.getElementById('optionsWrap');
+  wrap.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = `<span class="opt-key">${LETTERS[i]}</span><span>${opt}</span>`;
+    btn.onclick = () => pick(i, btn);
+    wrap.appendChild(btn);
+  });
+ 
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('nextBtn').className = 'next-btn';
+ 
+  const card = document.getElementById('qCard');
+  card.style.animation = 'none';
+  card.offsetHeight;
+  card.style.animation = 'popIn 0.3s cubic-bezier(.4,0,.2,1)';
+ 
+  // update dots
+  QS.forEach((_, i) => {
+    const d = document.getElementById('dot' + i);
+    d.className = 'dot';
+    if (i < current) d.classList.add(results[i] ? 'done-correct' : 'done-wrong');
+    if (i === current) d.classList.add('active');
+  });
+}
+ 
+function pick(idx, btn) {
+  const q = QS[current];
+  document.querySelectorAll('.opt').forEach(b => b.disabled = true);
+  const correct = idx === q.correct;
+  results[current] = correct;
+  if (correct) score++;
+ 
+  btn.classList.add(correct ? 'correct-pick' : 'wrong-pick');
+  if (!correct) document.querySelectorAll('.opt')[q.correct].classList.add('reveal-correct');
+ 
+  const fbIcon = document.getElementById('fbIcon');
+  const fbTitle = document.getElementById('fbTitle');
+  fbIcon.className = 'fb-icon ' + (correct ? 'c' : 'w');
+  fbIcon.textContent = correct ? '✓' : '✗';
+  fbTitle.className = 'fb-title ' + (correct ? 'c' : 'w');
+  fbTitle.textContent = correct ? 'Correct!' : 'Not quite';
+  document.getElementById('fbText').textContent = q.exp;
+  document.getElementById('feedback').className = 'feedback show';
+ 
+  const isLast = current === QS.length - 1;
+  const nb = document.getElementById('nextBtn');
+  nb.textContent = isLast ? 'See Results →' : 'Next Question →';
+  nb.className = 'next-btn show';
+}
+ 
+function advance() {
+  if (current === QS.length - 1) {
+    showResults();
+  } else {
+    current++;
+    render();
+  }
+}
+ 
+function showResults() {
+  document.getElementById('quizArea').style.display = 'none';
+  const res = document.getElementById('resultsScreen');
+  res.className = 'results show';
+ 
+  const pct = (score / QS.length) * 100;
+  const sd = document.getElementById('scoreDisplay');
+  sd.textContent = `${score}/5`;
+  sd.style.color = pct === 100 ? 'var(--correct)' : pct >= 60 ? 'var(--accent2)' : 'var(--accent)';
+ 
+  const dots = document.getElementById('resultDots');
+  dots.innerHTML = '';
+  results.forEach((r, i) => {
+    const d = document.createElement('div');
+    d.className = 'result-dot ' + (r ? 'c' : 'w');
+    d.textContent = i + 1;
+    dots.appendChild(d);
+  });
+ 
+  const msgs = {
+    5: "Perfect score — you've nailed every AI concept from Activities 2 and 3. You're exam-ready.",
+    4: "Great work! One slip, but your understanding is solid. Review that one explanation and you're set.",
+    3: "Good foundation. Revisit the explanations for the questions you missed before the exam.",
+    2: "A couple of concepts need more attention. Re-read the feedback for each missed question carefully.",
+    1: "Time to go back to the material. Start with the explanations above and retake the quiz.",
+    0: "Don't worry — this is exactly what practice quizzes are for. Read each explanation and try again."
+  };
+  document.getElementById('resultMsg').textContent = msgs[score] || msgs[0];
+}
+ 
+function restart() {
+  current = 0; score = 0; results.length = 0;
+  document.getElementById('resultsScreen').className = 'results';
+  document.getElementById('quizArea').style.display = 'block';
+  buildDots();
+  render();
+}
+</script>
+</body>
+</html>
